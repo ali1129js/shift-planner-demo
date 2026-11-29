@@ -104,5 +104,13 @@ export function useCovers(referenceDate: IsoDate, people: readonly Person[]) {
     clearCovers();
     setState([]);
   }, []);
-  return { covers, accept, remove, reset };
+  /** Replaces all accepted covers (used when a backup is restored). */
+  const replace = useCallback(
+    (next: Assignment[]) => {
+      setState(next);
+      saveCovers(referenceDate, next);
+    },
+    [referenceDate],
+  );
+  return { covers, accept, remove, reset, replace };
 }

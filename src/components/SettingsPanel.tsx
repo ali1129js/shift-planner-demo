@@ -7,9 +7,21 @@ interface Props {
   onReset: () => void;
   rotation: RotationDirection;
   onRotation: (rotation: RotationDirection) => void;
+  onExportBackup: () => void;
+  onImportBackup: (file: File) => void;
+  backupError: string | null;
 }
 
-export function SettingsPanel({ names, onChange, onReset, rotation, onRotation }: Props) {
+export function SettingsPanel({
+  names,
+  onChange,
+  onReset,
+  rotation,
+  onRotation,
+  onExportBackup,
+  onImportBackup,
+  backupError,
+}: Props) {
   return (
     <details className="settings">
       <summary>Einstellungen</summary>
@@ -51,6 +63,34 @@ export function SettingsPanel({ names, onChange, onReset, rotation, onRotation }
             {ROTATION_LABELS[d]}
           </label>
         ))}
+      </fieldset>
+      <fieldset>
+        <legend>Sicherung</legend>
+        <p className="hint">
+          Speichert Abwesenheiten, übernommene Vertretungen, Liniennamen und Rotation als
+          JSON-Datei. Beim Einspielen wird die Datei erst geprüft; erst nach Bestätigung ersetzt sie
+          den Stand.
+        </p>
+        <button type="button" className="btn" onClick={onExportBackup}>
+          Sicherung herunterladen
+        </button>{' '}
+        <label className="field">
+          Sicherung einspielen{' '}
+          <input
+            type="file"
+            accept="application/json,.json"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onImportBackup(file);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        {backupError ? (
+          <p role="alert" className="field-error">
+            {backupError}
+          </p>
+        ) : null}
       </fieldset>
     </details>
   );

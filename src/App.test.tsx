@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { StatusBadge } from './components/StatusBadge';
 import { COVERS_KEY } from './covers';
-import { LINE_NAMES_KEY, ROTATION_KEY } from './settings';
+import { createBackup } from './backup';
+import { generateDemoData } from './domain';
+import { ABSENCES_KEY } from './absences';
+import { LINE_NAMES_KEY, ROTATION_KEY, defaultLineNames } from './settings';
 
 const TODAY = '2026-10-26'; // Monday, week 44
 
@@ -413,5 +416,98 @@ describe('public holidays (fictional plant location)', () => {
     first.unmount();
     render(<App today={TODAY} />);
     expect(screen.getByText(/Dieser Plan nutzt eine Vorwärtsrotation/)).toBeInTheDocument();
+  });
+});
+
+describe('backup import and export', () => {
+  const people = generateDemoData({ referenceDate: TODAY }).people;
+  const file = (text: string) => new File([text], 'sicherung.json', { type: 'application/json' });
+  const goodFile = () =>
+    file(
+      JSON.stringify(
+        createBackup({
+          referenceDate: TODAY,
+          absences: [],
+          covers: [],
+          lineNames: { ...defaultLineNames(), '1': 'Nord' },
+          rotation: 'forward',
+        }),
+      ),
+    );
+  const openSettings = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByText('Einstellungen'));
+    return screen.getByLabelText('Sicherung einspielen');
+  };
+
+  it('downloads the current state as versioned JSON', async () => {
+    const user = userEvent.setup();
+    let blob: Blob | undefined;
+    URL.createObjectURL = vi.fn((b: Blob | MediaSource) => {
+      blob = b as Blob;
+      return 'blob:test';
+    });
+    URL.revokeObjectURL = vi.fn();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    render(<App today={TODAY} />);
+    await openSettings(user);
+    await user.click(screen.getByRole('button', { name: 'Sicherung herunterladen' }));
+    expect(click).toHaveBeenCalledOnce();
+    const saved = JSON.parse((await blob?.text()) ?? 'null');
+    expect(saved).toMatchObject({ app: 'shift-planner-demo', version: 1, referenceDate: TODAY });
+    expect(saved.rotation).toBe('backward');
+    click.mockRestore();
+  });
+
+  it('replaces the plan only after the planner confirms', async () => {
+    const user = userEvent.setup();
+    render(<App today={TODAY} />);
+    await user.upload(await openSettings(user), goodFile());
+    expect(
+      await screen.findByRole('dialog', { name: 'Sicherung einspielen?' }),
+    ).toBeInTheDocument();
+    // Nothing is replaced yet.
+    expect(localStorage.getItem(ROTATION_KEY)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Einspielen' }));
+    expect(screen.getByRole('heading', { level: 3, name: 'Nord' })).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(ROTATION_KEY) ?? 'null')).toBe('forward');
+    expect(JSON.parse(localStorage.getItem(ABSENCES_KEY) ?? '{}').absences).toEqual([]);
+  });
+
+  it('leaves the plan unchanged when the planner cancels', async () => {
+    const user = userEvent.setup();
+    render(<App today={TODAY} />);
+    await user.upload(await openSettings(user), goodFile());
+    await screen.findByRole('dialog', { name: 'Sicherung einspielen?' });
+    await user.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Linie 1' })).toBeInTheDocument();
+    expect(localStorage.getItem(ROTATION_KEY)).toBeNull();
+  });
+
+  it('shows an error for a corrupt file and changes nothing', async () => {
+    const user = userEvent.setup();
+    render(<App today={TODAY} />);
+    await user.upload(await openSettings(user), file('{not json'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/kein gültiges JSON/);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Linie 1' })).toBeInTheDocument();
+    expect(localStorage.getItem(ROTATION_KEY)).toBeNull();
+  });
+
+  it('rejects a backup that names someone who is not in the demo', async () => {
+    const user = userEvent.setup();
+    render(<App today={TODAY} />);
+    const bad = createBackup({
+      referenceDate: TODAY,
+      absences: [],
+      covers: [{ date: TODAY, shift: 'early', line: '1', role: 'secondary', personId: 'ghost' }],
+      lineNames: defaultLineNames(),
+      rotation: 'backward',
+    });
+    expect(people.some((p) => p.id === 'ghost')).toBe(false);
+    await user.upload(await openSettings(user), file(JSON.stringify(bad)));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/unbekannte Person/);
   });
 });

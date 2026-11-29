@@ -34,6 +34,7 @@ import {
   type Role,
   type ShiftType,
 } from './domain';
+import { backupFilename, backupToJson, createBackup, parseBackup, type Backup } from './backup';
 import { downloadTextFile, weekExportFilename, weekToCsv } from './exportWeek';
 import { buildWeek, chipText, shiftLevelIssues, weekDates } from './planner';
 import { useLineNames, useRotation } from './settings';
@@ -71,6 +72,7 @@ export default function App({ today = toIsoDate(new Date()) }: Props) {
     accept: acceptCover,
     remove: removeCover,
     reset: resetCovers,
+    replace: replaceCovers,
   } = useCovers(thisWeek, people);
   const [panel, setPanel] = useState<{ line: LineId; role: Role } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -118,6 +120,47 @@ export default function App({ today = toIsoDate(new Date()) }: Props) {
     setWeekStart(thisWeek);
   };
 
+  const [pendingBackup, setPendingBackup] = useState<Backup | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
+
+  const exportBackup = () => {
+    downloadTextFile(
+      backupFilename(thisWeek),
+      backupToJson(
+        createBackup({
+          referenceDate: thisWeek,
+          absences,
+          covers: accepted,
+          lineNames: names,
+          rotation,
+        }),
+      ),
+      'application/json;charset=utf-8',
+    );
+  };
+  const importBackup = async (file: File) => {
+    setBackupError(null);
+    setPendingBackup(null);
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setBackupError('Die Datei konnte nicht gelesen werden.');
+      return;
+    }
+    const result = parseBackup(text, { referenceDate: thisWeek, people });
+    if (result.ok) setPendingBackup(result.backup);
+    else setBackupError(result.error);
+  };
+  const applyBackup = (b: Backup) => {
+    setAbsences(b.absences);
+    replaceCovers(b.covers);
+    update(b.lineNames);
+    setRotation(b.rotation);
+    setPanel(null);
+    setPendingBackup(null);
+  };
+
   const exportWeek = () => {
     downloadTextFile(
       weekExportFilename(weekStart),
@@ -146,12 +189,24 @@ export default function App({ today = toIsoDate(new Date()) }: Props) {
             onReset={resetNames}
             rotation={rotation}
             onRotation={setRotation}
+            onExportBackup={exportBackup}
+            onImportBackup={(f) => void importBackup(f)}
+            backupError={backupError}
           />
           <button type="button" className="btn" onClick={() => setConfirmReset(true)}>
             Demo zurücksetzen
           </button>
         </div>
       </header>
+      {pendingBackup ? (
+        <ConfirmDialog
+          title="Sicherung einspielen?"
+          message={`Die Sicherung enthält ${pendingBackup.absences.length} Abwesenheiten und ${pendingBackup.covers.length} übernommene Vertretungen. Sie ersetzt den aktuellen Stand von Abwesenheiten, Vertretungen, Liniennamen und Rotation.`}
+          confirmLabel="Einspielen"
+          onCancel={() => setPendingBackup(null)}
+          onConfirm={() => applyBackup(pendingBackup)}
+        />
+      ) : null}
       {confirmReset ? (
         <ConfirmDialog
           title="Demo zurücksetzen?"

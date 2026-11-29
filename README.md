@@ -141,6 +141,10 @@ rotation (Early -> Night -> Late); Settings can switch to a forward rotation
 (Early -> Late -> Night), which is saved in this browser. The informational note follows the
 selected direction and neither is enforced.
 
+**Backup:** Settings -> Sicherung downloads absences, accepted covers, line names and the rotation
+choice as versioned JSON. Importing checks the file first (schema, week, known people and lines) and
+only replaces the current state after confirmation; a bad file changes nothing.
+
 **Cover suggestions** are ranked:
 
 1. Qualified for the role, from the crew on that shift and not yet assigned
