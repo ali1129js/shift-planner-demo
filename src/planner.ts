@@ -11,6 +11,7 @@ import {
   type IsoDate,
   type LineId,
   type Person,
+  type RotationDirection,
   type Role,
   type ShiftReport,
   type ShiftType,
@@ -47,6 +48,7 @@ export function buildShiftView(
   absences: readonly Absence[],
   accepted: readonly Assignment[],
   holidays: ReadonlyMap<IsoDate, string> = new Map(),
+  rotation?: RotationDirection,
 ): ShiftView {
   const holiday = holidays.get(date);
   const holidayList = holiday ? [date] : [];
@@ -54,15 +56,21 @@ export function buildShiftView(
   const assignments = holiday
     ? []
     : [
-        ...draftShiftAssignments(date, shift, people, absences),
+        ...draftShiftAssignments(date, shift, people, absences, [], rotation),
         ...accepted.filter((a) => a.date === date && a.shift === shift),
       ];
   return {
     date,
     shift,
-    crew: crewForShift(shift, date),
+    crew: crewForShift(shift, date, rotation),
     assignments,
-    report: checkShift(date, shift, { people, absences, assignments, holidays: holidayList }),
+    report: checkShift(date, shift, {
+      people,
+      absences,
+      assignments,
+      holidays: holidayList,
+      ...(rotation ? { rotation } : {}),
+    }),
     ...(holiday ? { holiday } : {}),
   };
 }
@@ -73,9 +81,12 @@ export function buildWeek(
   absences: readonly Absence[],
   accepted: readonly Assignment[],
   holidays: ReadonlyMap<IsoDate, string> = new Map(),
+  rotation?: RotationDirection,
 ): ShiftView[] {
   return weekDates(weekStart).flatMap((date) =>
-    SHIFT_TYPES.map((shift) => buildShiftView(date, shift, people, absences, accepted, holidays)),
+    SHIFT_TYPES.map((shift) =>
+      buildShiftView(date, shift, people, absences, accepted, holidays, rotation),
+    ),
   );
 }
 

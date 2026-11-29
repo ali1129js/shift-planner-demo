@@ -10,6 +10,7 @@ import {
   type LineId,
   type Person,
   type Role,
+  type RotationDirection,
 } from '../domain';
 import { gapRoles, lineIssues, shiftLevelIssues, statusOf, type ShiftView } from '../planner';
 import { StatusBadge } from './StatusBadge';
@@ -26,6 +27,7 @@ interface Props {
   onAccept: (a: Assignment) => void;
   onRemove: (a: Assignment) => void;
   onClose: () => void;
+  rotation?: RotationDirection | undefined;
 }
 
 const TIER_LABEL = [
@@ -46,6 +48,7 @@ export function SidePanel({
   onAccept,
   onRemove,
   onClose,
+  rotation,
 }: Props) {
   const issues = lineIssues(view, line);
   const gaps = gapRoles(issues);
@@ -81,7 +84,12 @@ export function SidePanel({
     );
   const suggestions = suggestCover(
     { date: view.date, shift: view.shift, line, role },
-    { people, absences, assignments: view.assignments },
+    {
+      people,
+      absences,
+      assignments: view.assignments,
+      ...(rotation ? { rotation } : {}),
+    },
   );
   const crewName = (id: string) => CREWS.find((c) => c.id === id)?.name ?? id;
   const shiftWide = shiftLevelIssues(view).filter((i) => i.personId === undefined);

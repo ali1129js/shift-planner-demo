@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 import { StatusBadge } from './components/StatusBadge';
 import { COVERS_KEY } from './covers';
-import { LINE_NAMES_KEY } from './settings';
+import { LINE_NAMES_KEY, ROTATION_KEY } from './settings';
 
 const TODAY = '2026-10-26'; // Monday, week 44
 
@@ -396,5 +396,22 @@ describe('public holidays (fictional plant location)', () => {
     expect(screen.getByText(/Standard: Nordrhein-Westfalen/)).toHaveTextContent(
       /Stand 28\.11\.2026/,
     );
+  });
+
+  it('switches to forward rotation, changes the shifts and the note, and remembers it', async () => {
+    const user = userEvent.setup();
+    const first = render(<App today={TODAY} />);
+    const before = chips().map((c) => c.getAttribute('aria-label') ?? c.textContent);
+    expect(screen.getByText(/Rückwärtsrotation \(Früh/)).toBeInTheDocument();
+    await user.click(screen.getByText('Einstellungen'));
+    expect(screen.getByRole('radio', { name: /Rückwärts/ })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: /Vorwärts/ }));
+    expect(JSON.parse(localStorage.getItem(ROTATION_KEY) ?? 'null')).toBe('forward');
+    expect(screen.getByText(/Dieser Plan nutzt eine Vorwärtsrotation/)).toBeInTheDocument();
+    const after = chips().map((c) => c.getAttribute('aria-label') ?? c.textContent);
+    expect(after).not.toEqual(before);
+    first.unmount();
+    render(<App today={TODAY} />);
+    expect(screen.getByText(/Dieser Plan nutzt eine Vorwärtsrotation/)).toBeInTheDocument();
   });
 });

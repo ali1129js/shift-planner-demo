@@ -136,9 +136,10 @@ or outdated data falls back to the generated demo data. **Demo zurücksetzen** c
 
 **Absences:** Vacation, Sick, Training, Overtime off, Contract end.
 
-**Crews and rotation:** three crews rotate weekly in a backward rotation
-(Early -> Night -> Late). The app shows an informational note that forward rotation
-(Early -> Late -> Night) is generally recommended, but does not enforce it.
+**Crews and rotation:** three crews rotate weekly. The default is a backward
+rotation (Early -> Night -> Late); Settings can switch to a forward rotation
+(Early -> Late -> Night), which is saved in this browser. The informational note follows the
+selected direction and neither is enforced.
 
 **Cover suggestions** are ranked:
 

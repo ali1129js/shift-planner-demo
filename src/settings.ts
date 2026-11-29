@@ -1,6 +1,12 @@
 import { useCallback, useState } from 'react';
 import { z } from 'zod';
-import { LINES, type LineId } from './domain';
+import {
+  DEFAULT_ROTATION,
+  LINES,
+  ROTATION_DIRECTIONS,
+  type LineId,
+  type RotationDirection,
+} from './domain';
 
 /** Local, per-browser settings. Never sent anywhere and not part of the repository. */
 export const LINE_NAMES_KEY = 'shift-planner-demo.lineNames';
@@ -51,4 +57,35 @@ export function useLineNames() {
     }
   }, []);
   return { names, update, reset };
+}
+
+export const ROTATION_KEY = 'shift-planner-demo.rotation';
+
+const RotationSchema = z.enum(ROTATION_DIRECTIONS);
+
+/** Saved rotation direction; anything missing, corrupt or unknown gives the default (backward). */
+export function loadRotation(
+  storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage,
+): RotationDirection {
+  try {
+    const raw = storage?.getItem(ROTATION_KEY);
+    if (!raw) return DEFAULT_ROTATION;
+    const parsed = RotationSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : DEFAULT_ROTATION;
+  } catch {
+    return DEFAULT_ROTATION;
+  }
+}
+
+export function useRotation() {
+  const [rotation, setRotation] = useState<RotationDirection>(() => loadRotation());
+  const update = useCallback((next: RotationDirection) => {
+    setRotation(next);
+    try {
+      globalThis.localStorage?.setItem(ROTATION_KEY, JSON.stringify(next));
+    } catch {
+      // Storage may be unavailable (private mode); keep in memory.
+    }
+  }, []);
+  return { rotation, update };
 }

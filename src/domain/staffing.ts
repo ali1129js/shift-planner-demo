@@ -2,6 +2,7 @@ import { absenceOn } from './availability';
 import { isWorkingDay } from './calendar';
 import { ABSENCE_LABELS, LINE_TARGETS, MECHANICS_PER_SHIFT, ROLE_LABELS } from './constants';
 import { qualificationFor } from './qualifications';
+import type { RotationDirection } from './rotation';
 import { stlOnDuty } from './stl';
 import {
   LINE_IDS,
@@ -29,6 +30,8 @@ export interface StaffingContext {
   absences: readonly Absence[];
   assignments: readonly Assignment[];
   holidays?: readonly IsoDate[];
+  /** Rotation direction; backward when not given. */
+  rotation?: RotationDirection;
 }
 
 export interface ShiftReport {
@@ -207,7 +210,7 @@ export function checkShift(date: IsoDate, shift: ShiftType, ctx: StaffingContext
   }
   // STL check only applies when the data models STLs at all.
   if (ctx.people.some((p) => p.roles.includes('stl'))) {
-    const stl = stlOnDuty(date, shift, ctx.people, ctx.absences);
+    const stl = stlOnDuty(date, shift, ctx.people, ctx.absences, ctx.rotation);
     if (!stl.present) {
       issues.push({ severity: 'warning', code: 'stl-missing', message: 'Kein STL im Dienst' });
     }

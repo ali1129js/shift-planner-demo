@@ -1,13 +1,15 @@
-import { LINES } from '../domain';
+import { LINES, ROTATION_DIRECTIONS, ROTATION_LABELS, type RotationDirection } from '../domain';
 import type { LineNames } from '../settings';
 
 interface Props {
   names: LineNames;
   onChange: (names: LineNames) => void;
   onReset: () => void;
+  rotation: RotationDirection;
+  onRotation: (rotation: RotationDirection) => void;
 }
 
-export function SettingsPanel({ names, onChange, onReset }: Props) {
+export function SettingsPanel({ names, onChange, onReset, rotation, onRotation }: Props) {
   return (
     <details className="settings">
       <summary>Einstellungen</summary>
@@ -30,6 +32,25 @@ export function SettingsPanel({ names, onChange, onReset }: Props) {
         <button type="button" className="btn" onClick={onReset}>
           Liniennamen zurücksetzen
         </button>
+      </fieldset>
+      <fieldset>
+        <legend>Schichtrotation</legend>
+        <p className="hint">
+          Rückwärts ist die Standardeinstellung. Die Wahl ändert die Schichtfolge der Gruppen und
+          wird nur in diesem Browser gespeichert; es wird keine Variante erzwungen.
+        </p>
+        {ROTATION_DIRECTIONS.map((d) => (
+          <label key={d} className="field">
+            <input
+              type="radio"
+              name="rotation"
+              value={d}
+              checked={rotation === d}
+              onChange={() => onRotation(d)}
+            />{' '}
+            {ROTATION_LABELS[d]}
+          </label>
+        ))}
       </fieldset>
     </details>
   );

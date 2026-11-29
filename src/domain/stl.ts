@@ -1,5 +1,5 @@
 import { absenceOn } from './availability';
-import { crewForShift } from './rotation';
+import { crewForShift, type RotationDirection } from './rotation';
 import type { Absence, IsoDate, Person, ShiftType } from './schemas';
 
 export interface StlOnDuty {
@@ -14,8 +14,9 @@ export function stlOnDuty(
   shift: ShiftType,
   people: readonly Person[],
   absences: readonly Absence[],
+  rotation?: RotationDirection,
 ): StlOnDuty {
-  const crew = crewForShift(shift, date);
+  const crew = crewForShift(shift, date, rotation);
   const stl = people.find((p) => p.crewId === crew && p.roles.includes('stl'));
   return { stl, present: !!stl && !absenceOn(stl.id, date, absences) };
 }

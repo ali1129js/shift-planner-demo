@@ -1,7 +1,7 @@
 import { availabilityFor } from './availability';
 import { CREWS, SHIFTS } from './constants';
 import { qualificationFor, type Qualification } from './qualifications';
-import { crewForShift, shiftForCrew } from './rotation';
+import { crewForShift, shiftForCrew, type RotationDirection } from './rotation';
 import type { Absence, Assignment, IsoDate, LineId, Person, Role, ShiftType } from './schemas';
 
 export interface CoverRequest {
@@ -16,6 +16,8 @@ export interface CoverContext {
   absences: readonly Absence[];
   assignments: readonly Assignment[];
   holidays?: readonly IsoDate[];
+  /** Rotation direction; backward when not given. */
+  rotation?: RotationDirection;
 }
 
 /**
@@ -39,7 +41,7 @@ export interface CoverSuggestion {
  * Absent and already-assigned people are excluded.
  */
 export function suggestCover(req: CoverRequest, ctx: CoverContext): CoverSuggestion[] {
-  const onShiftCrew = crewForShift(req.shift, req.date);
+  const onShiftCrew = crewForShift(req.shift, req.date, ctx.rotation);
   const out: CoverSuggestion[] = [];
 
   for (const person of ctx.people) {
@@ -51,7 +53,7 @@ export function suggestCover(req: CoverRequest, ctx: CoverContext): CoverSuggest
     const notes: string[] = [];
     const sameCrew = person.crewId === onShiftCrew;
     if (!sameCrew) {
-      const own = SHIFTS[shiftForCrew(person.crewId, req.date)].label;
+      const own = SHIFTS[shiftForCrew(person.crewId, req.date, ctx.rotation)].label;
       const crewName = CREWS.find((c) => c.id === person.crewId)?.name ?? person.crewId;
       notes.push(`${crewName} arbeitet diese Woche ${own} - Ruhezeit und Überstunden prüfen`);
     }

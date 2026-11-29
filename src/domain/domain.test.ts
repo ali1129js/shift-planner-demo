@@ -4,6 +4,9 @@ import {
   PersonSchema,
   PlanSchema,
   ROTATION_NOTE,
+  ROTATION_NOTE_FORWARD,
+  ROTATION_DIRECTIONS,
+  rotationNote,
   availabilityFor,
   checkLine,
   checkShift,
@@ -83,6 +86,59 @@ describe('rotation (backward: Early -> Night -> Late)', () => {
   });
   it('provides an informational note recommending forward rotation', () => {
     expect(ROTATION_NOTE).toMatch(/Vorwärtsrotation/i);
+  });
+});
+
+describe('rotation (forward: Early -> Late -> Night)', () => {
+  const weeks = ['2026-01-05', '2026-01-12', '2026-01-19', '2026-01-26'];
+  const MONDAY_EPOCH = '2026-01-05';
+  const NEXT_WEEK = '2026-01-12';
+  it('moves a crew Early -> Late -> Night -> Early over consecutive weeks', () => {
+    expect(weeks.map((w) => shiftForCrew('crew-1', w, 'forward'))).toEqual([
+      'early',
+      'late',
+      'night',
+      'early',
+    ]);
+  });
+  it('differs from backward from week two on, and matches it in the epoch week for crew 1', () => {
+    expect(shiftForCrew('crew-1', MONDAY_EPOCH, 'forward')).toBe(
+      shiftForCrew('crew-1', MONDAY_EPOCH),
+    );
+    expect(shiftForCrew('crew-1', NEXT_WEEK, 'forward')).not.toBe(
+      shiftForCrew('crew-1', NEXT_WEEK),
+    );
+  });
+  it.each(ROTATION_DIRECTIONS)('gives each crew a distinct shift every week (%s)', (d) => {
+    for (const w of weeks) expect(new Set(Object.values(rotationForWeek(w, d))).size).toBe(3);
+  });
+  it('is backward by default and crewForShift is the inverse of shiftForCrew', () => {
+    expect(rotationForWeek(MONDAY)).toEqual(rotationForWeek(MONDAY, 'backward'));
+    for (const d of ROTATION_DIRECTIONS) {
+      for (const crew of ['crew-1', 'crew-2', 'crew-3'] as const) {
+        expect(crewForShift(shiftForCrew(crew, MONDAY, d), MONDAY, d)).toBe(crew);
+      }
+    }
+  });
+  it('works for weeks before the epoch', () => {
+    expect(shiftForCrew('crew-1', '2025-12-29', 'forward')).toBe('night');
+  });
+  it('drafts the crew that the selected direction puts on the shift', () => {
+    const date = '2026-11-02'; // week 43: Early is the same in both, Night differs
+    const people = (['crew-1', 'crew-2', 'crew-3'] as const).map((crewId) =>
+      person(crewId, { crewId }),
+    );
+    const crewOf = (d?: 'backward' | 'forward') =>
+      draftShiftAssignments(date, 'night', people, [], [], d).map((a) => a.personId);
+    expect(crewOf()).toEqual([crewForShift('night', date)]);
+    expect(crewOf('forward')).toEqual([crewForShift('night', date, 'forward')]);
+    expect(crewOf('forward')).not.toEqual(crewOf('backward'));
+  });
+  it('picks the informational note for the selected direction', () => {
+    expect(rotationNote('backward')).toBe(ROTATION_NOTE);
+    expect(rotationNote('forward')).toBe(ROTATION_NOTE_FORWARD);
+    expect(ROTATION_NOTE_FORWARD).toMatch(/Vorwärtsrotation/);
+    expect(ROTATION_NOTE).toMatch(/Rückwärtsrotation/);
   });
 });
 

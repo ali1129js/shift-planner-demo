@@ -18,7 +18,7 @@ import {
   COMPANY_NAME,
   CREWS,
   LINES,
-  ROTATION_NOTE,
+  rotationNote,
   SHIFTS,
   SHIFT_TYPES,
   addDays,
@@ -36,7 +36,7 @@ import {
 } from './domain';
 import { downloadTextFile, weekExportFilename, weekToCsv } from './exportWeek';
 import { buildWeek, chipText, shiftLevelIssues, weekDates } from './planner';
-import { useLineNames } from './settings';
+import { useLineNames, useRotation } from './settings';
 import { usePlantState } from './location';
 import './App.css';
 
@@ -75,6 +75,7 @@ export default function App({ today = toIsoDate(new Date()) }: Props) {
   const [panel, setPanel] = useState<{ line: LineId; role: Role } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const { names, update, reset: resetNames } = useLineNames();
+  const { rotation, update: setRotation } = useRotation();
   const [plantState, setPlantState] = usePlantState();
 
   const holidays = useMemo(
@@ -82,8 +83,8 @@ export default function App({ today = toIsoDate(new Date()) }: Props) {
     [plantState, weekStart],
   );
   const views = useMemo(
-    () => buildWeek(weekStart, data.people, data.absences, accepted, holidays),
-    [weekStart, data, accepted, holidays],
+    () => buildWeek(weekStart, data.people, data.absences, accepted, holidays, rotation),
+    [weekStart, data, accepted, holidays, rotation],
   );
   const peopleById = useMemo(() => new Map(data.people.map((p) => [p.id, p])), [data]);
   const dates = weekDates(weekStart);
@@ -97,7 +98,7 @@ export default function App({ today = toIsoDate(new Date()) }: Props) {
   );
   const stl =
     view && !view.holiday
-      ? stlOnDuty(view.date, view.shift, data.people, data.absences)
+      ? stlOnDuty(view.date, view.shift, data.people, data.absences, rotation)
       : undefined;
   const closePanel = useCallback(() => setPanel(null), []);
 
@@ -139,7 +140,13 @@ export default function App({ today = toIsoDate(new Date()) }: Props) {
             reducedMotion={reducedMotion}
             onMotion={toggleMotion}
           />
-          <SettingsPanel names={names} onChange={update} onReset={resetNames} />
+          <SettingsPanel
+            names={names}
+            onChange={update}
+            onReset={resetNames}
+            rotation={rotation}
+            onRotation={setRotation}
+          />
           <button type="button" className="btn" onClick={() => setConfirmReset(true)}>
             Demo zurücksetzen
           </button>
@@ -298,12 +305,13 @@ export default function App({ today = toIsoDate(new Date()) }: Props) {
           onAccept={acceptCover}
           onRemove={removeCover}
           onClose={closePanel}
+          rotation={rotation}
         />
       )}
 
       <footer className="foot">
         <p>
-          <strong>Hinweis:</strong> {ROTATION_NOTE}
+          <strong>Hinweis:</strong> {rotationNote(rotation)}
         </p>
         <p>
           Alle Personen und die Firma sind fiktiv. Abwesenheiten, übernommene Vertretungen und

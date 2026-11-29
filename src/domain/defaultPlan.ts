@@ -1,6 +1,6 @@
 import { absenceOn } from './availability';
 import { isWorkingDay } from './calendar';
-import { crewForShift } from './rotation';
+import { crewForShift, type RotationDirection } from './rotation';
 import type { Absence, Assignment, IsoDate, Person, ShiftType } from './schemas';
 
 /**
@@ -13,9 +13,10 @@ export function draftShiftAssignments(
   people: readonly Person[],
   absences: readonly Absence[],
   holidays: readonly IsoDate[] = [],
+  rotation?: RotationDirection,
 ): Assignment[] {
   if (!isWorkingDay(date, holidays)) return [];
-  const crew = crewForShift(shift, date);
+  const crew = crewForShift(shift, date, rotation);
   return people
     .filter(
       (p) =>
