@@ -384,6 +384,21 @@ describe('public holidays (fictional plant location)', () => {
     ).toBe(3);
   });
 
+  it('marks the holiday day tab with a Feiertag marker and the holiday name', () => {
+    render(<App today={HOLIDAY_WEEK} />);
+    const tabs = within(screen.getByRole('group', { name: 'Tag' }));
+    const tab = tabs.getByRole('button', { name: /^Do\., 04\..*Feiertag: Fronleichnam$/ });
+    expect(tab).toHaveTextContent('Feiertag');
+    expect(tabs.getByRole('button', { name: /^Mi\., 03\./ })).not.toHaveTextContent('Feiertag');
+  });
+
+  it('shows no Feiertag marker on the day tabs in a week without holidays', () => {
+    render(<App today={TODAY} />);
+    const tabs = within(screen.getByRole('group', { name: 'Tag' }));
+    expect(tabs.queryByText('Feiertag')).toBeNull();
+    expect(tabs.getAllByRole('button')).toHaveLength(5);
+  });
+
   it('switching the Bundesland changes which days are holidays and persists the choice', async () => {
     render(<App today={HOLIDAY_WEEK} />);
     expect(screen.getAllByRole('button', { name: /Feiertag Fronleichnam/ })).toHaveLength(3);

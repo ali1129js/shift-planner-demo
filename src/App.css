@@ -419,6 +419,18 @@ h3 {
   color: var(--on-inverse);
   border-color: var(--text);
 }
+.tab-holiday {
+  border-style: dashed;
+}
+.tab-marker {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
 .shift-title {
   font-size: 1.15rem;
   margin: 16px 0 6px;

@@ -265,17 +265,23 @@ export default function App({ today = toIsoDate(new Date()) }: Props) {
       <WeekStrip weekStart={weekStart} views={views} selected={{ date, shift }} onSelect={select} />
 
       <div className="tabs" role="group" aria-label="Tag">
-        {dates.map((d, i) => (
-          <button
-            key={d}
-            type="button"
-            className="tab"
-            aria-pressed={i === day}
-            onClick={() => select(d, shift)}
-          >
-            {dayLabel(d)}
-          </button>
-        ))}
+        {dates.map((d, i) => {
+          const holidayName = holidays.get(d);
+          return (
+            <button
+              key={d}
+              type="button"
+              className={`tab${holidayName ? ' tab-holiday' : ''}`}
+              aria-pressed={i === day}
+              aria-label={holidayName ? `${dayLabel(d)}, Feiertag: ${holidayName}` : undefined}
+              title={holidayName}
+              onClick={() => select(d, shift)}
+            >
+              {dayLabel(d)}
+              {holidayName && <span className="tab-marker">Feiertag</span>}
+            </button>
+          );
+        })}
       </div>
       <div className="tabs" role="group" aria-label="Schicht">
         {SHIFT_TYPES.map((s) => (
