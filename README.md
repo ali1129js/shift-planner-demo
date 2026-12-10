@@ -180,7 +180,11 @@ npm run dev        # local dev server
 npm test           # unit tests
 npm run lint
 npm run typecheck
+npm run format:check
+npm run build
 ```
+
+GitHub Actions runs the same checks (lint, typecheck, format check, tests, build) on every push to `main` and every pull request.
 
 ## License
 
