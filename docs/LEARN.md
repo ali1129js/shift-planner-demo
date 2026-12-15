@@ -33,3 +33,11 @@ The planner can take the visible Monday–Friday out of the browser as a CSV. Th
 The filename uses the ISO week of that Monday (`schichtplan-2026-W44.csv`). Tests cover the row builder, the empty-slot case and the filename, not the browser's file picker.
 
 See `src/exportWeek.ts` and the button in `src/App.tsx`.
+
+## An accessibility check that runs with the tests (PLN-11)
+
+`src/a11y.test.tsx` runs axe-core in jsdom on the week view, on the absence editor while it shows its validation errors, and after an absence was added. It uses the tags wcag2a, wcag2aa and wcag21aa.
+
+jsdom has no layout, so axe cannot judge colour contrast there. That one rule is switched off, and contrast stays with the token tests. Every other rule runs, and none is switched off to make the test pass. On 15.12.2026 axe found no violations in these three states.
+
+The test fails with the rule id and the selector of each problem, so a missing label or a broken role is named. Lesson: a unit test checks what the app does; axe checks how the page is described to assistive technology. Both belong in the same `npm test`.
